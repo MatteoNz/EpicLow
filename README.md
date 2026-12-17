@@ -1,96 +1,139 @@
 # 🎮 EpicLow
 
-Bot di notifica automatico che monitora periodicamente le offerte **Historical Low** dei giochi nella tua wishlist Steam e i **giochi gratuiti settimanali** dell'Epic Games Store, inviando avvisi mirati su Telegram.
+![Status](https://img.shields.io/badge/milestone-v0.1%20Proof%20of%20Concept-blue)
+![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Hosting](https://img.shields.io/badge/hosting-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+![Cost](https://img.shields.io/badge/cost-zero--cost-success)
 
-Il progetto gira interamente nel cloud a **costo zero** tramite GitHub Actions.
+Automated serverless notification bot that periodically monitors **Historical Low** deals for games on a Steam wishlist and **weekly free games** on the Epic Games Store, sending targeted alerts via Telegram.
 
----
-
-## 📋 Requisiti
-
-### Requisiti Funzionali
-- **RF1 — Lettura Wishlist:** Recupera la lista dei giochi presenti nella wishlist Steam dell'utente tramite le API di IsThereAnyDeal (ITAD).
-- **RF2 — Controllo Historical Low:** Verifica se il prezzo attuale di ciascun gioco in wishlist è uguale o inferiore al minimo storico registrato.
-- **RF3 — Controllo Epic Games:** Interroga l'endpoint dell'Epic Games Store per individuare i titoli attualmente gratuiti.
-- **RF4 — Incrocio Prioritario:** Se un gioco gratuito su Epic è presente nella wishlist Steam, genera una notifica prioritaria evidenziata; in caso contrario, invia una segnalazione standard dei giochi gratis della settimana.
-- **RF5 — Notifiche Telegram:** Invia i risultati formattati tramite un Bot Telegram dedicato.
-
-### Requisiti Non Funzionali
-- **RNF1 — Costo Zero:** L'intera infrastruttura rientra nei piani gratuiti (GitHub Actions, API ITAD, API Epic, Bot Telegram).
-- **RNF2 — Automazione:** Esecuzione autonoma e schedulata nel cloud, senza richiedere un PC o server locale acceso.
-- **RNF3 — Sicurezza:** Nessuna credenziale o API key salvata in chiaro nel repository (gestione esclusiva tramite GitHub Secrets).
-- **RNF4 — Idempotenza (Anti-Spam):** Evita notifiche duplicate per offerte già segnalate nei giorni precedenti.
-
-### Out of Scope (v1.0)
-- Interfaccia web o applicazione mobile dedicata.
-- Supporto multi-utente (progettato per un singolo account personale).
-- Comandi interattivi sul bot Telegram (comunicazione unidirezionale: solo invio notifiche).
+Designed to run entirely in the cloud at **zero cost** through GitHub Actions.
 
 ---
 
-## 🏗️ Architettura
+## 📋 Requirements & Scope
 
-Il sistema è composto da uno script Python stateless (con stato opzionale salvato su file JSON nella v1.1) eseguito periodicamente da GitHub Actions.
+### Functional Requirements
+- **FR1 — Wishlist Sync:** Fetch the user's Steam wishlist via the [IsThereAnyDeal (ITAD) API](https://docs.isthereanydeal.com/).
+- **FR2 — Historical Low Detection:** Check whether the current best price of each wishlisted game matches or beats its all-time historical low.
+- **FR3 — Epic Games Freebies Check:** Query the Epic Games Store catalog backend to identify currently active free promotions.
+- **FR4 — Priority Cross-Match:** Highlight an alert with high priority whenever an Epic Games freebie is also on the user's Steam wishlist; otherwise send a standard weekly free-games summary.
+- **FR5 — Telegram Notifications:** Deliver formatted deal summaries through a dedicated Telegram Bot.
 
-```text
-[GitHub Actions (Cron)]
-         │
-         ▼
-   [main.py (Python)]
-     ├──▶ API IsThereAnyDeal (Wishlist Steam + Historical Low)
-     ├──▶ API Epic Games Store (Giochi gratis della settimana)
-     │
-     ▼ (Incrocio dati & filtraggio)
-[Telegram Bot API] ──▶ 📱 Notifica sullo smartphone
+### Non-Functional Requirements
+- **NFR1 — Zero Cost:** Entirely powered by free-tier services (GitHub Actions, ITAD API, Epic Games public catalog endpoint, Telegram Bot API).
+- **NFR2 — Serverless Automation:** Scheduled cloud execution without requiring a local machine or dedicated VPS.
+- **NFR3 — Secret Security:** No credentials or API keys hardcoded or committed to version control (managed via local `.env` in development and GitHub Secrets in production).
+- **NFR4 — Idempotency (Anti-Spam):** Prevent duplicate notifications for deals that were already reported on previous runs.
+
+### Out of Scope (`v1.0`)
+- Dedicated web dashboard or mobile app.
+- Multi-user account management (built for personal single-user usage).
+- Two-way interactive Telegram bot commands (one-way push notifications only).
+
+---
+
+## 🏗️ Architecture
+
+EpicLow is a lightweight, stateless Python script (with optional JSON state persistence introduced in `v1.1`) scheduled to run daily via GitHub Actions.
+
+```mermaid
+flowchart TD
+    GHA["GitHub Actions (Daily Cron)"] --> MAIN["main.py (Python 3.12+)"]
+    MAIN --> ITAD["IsThereAnyDeal API (Steam Wishlist & Historical Lows)"]
+    MAIN --> EPIC["Epic Games Store Backend (Weekly Free Games)"]
+    ITAD --> FILTER["Cross-Match & Anti-Spam Filter"]
+    EPIC --> FILTER
+    FILTER --> TG["Telegram Bot API (Smartphone Notification)"]
 ```
 
-### Stack Tecnologico
-- **Linguaggio:** Python 3.12+
-- **Scheduling & Hosting:** GitHub Actions (`cron`)
-- **Dati Prezzi & Wishlist:** [IsThereAnyDeal API](https://docs.isthereanydeal.com/)
-- **Dati Giochi Gratis:** Epic Games Store Backend JSON
-- **Canale di Notifica:** Telegram Bot API (`sendMessage`)
+### Tech Stack
+- **Language:** Python 3.12+
+- **HTTP Client:** `requests`
+- **Scheduling & Compute:** GitHub Actions (`cron` + `workflow_dispatch`)
+- **Price & Wishlist Data:** [IsThereAnyDeal API](https://docs.isthereanydeal.com/)
+- **Free Games Data:** Epic Games Store `freeGamesPromotions` JSON endpoint
+- **Notification Channel:** Telegram Bot API (`sendMessage`)
 
 ---
 
 ## 🗺️ Roadmap
 
-| Versione | Milestone | Funzionalità implementate | Stato |
+| Version | Milestone | Scope & Features | Status |
 | :--- | :--- | :--- | :--- |
-| **v0.1** | *Proof of Concept* | Script Python locale che interroga l'API di Epic Games e stampa i giochi gratis nel terminale. | ⬜ Da fare |
-| **v0.2** | *Notifiche Telegram* | Integrazione del Bot Telegram per inviare l'elenco dei giochi gratis su smartphone. | ⬜ Da fare |
-| **v0.3** | *Steam & Historical Low* | Integrazione API IsThereAnyDeal per controllo minimi storici e incrocio con Epic Games. | ⬜ Da fare |
-| **v1.0** | **MVP in Produzione** | Configurazione workflow GitHub Actions con esecuzione giornaliera e GitHub Secrets. | ⬜ Da fare |
-| **v1.1** | *Anti-Spam (Stato)* | Salvataggio di un file `notified.json` nel repo per tracciare le offerte già inviate ed evitare doppioni. | ⬜ Da fare |
+| **v0.1** | *Proof of Concept* | Local Python script querying the Epic Games Store endpoint and printing currently active free games to the terminal. | ✅ Done |
+| **v0.2** | *Telegram Notifications* | Telegram Bot integration to deliver the active Epic free-games list to a smartphone. | ⬜ Planned |
+| **v0.3** | *Steam & Historical Lows* | IsThereAnyDeal API integration for Steam wishlist historical lows and cross-matching with Epic freebies. | ⬜ Planned |
+| **v1.0** | **Production MVP** | Automated daily GitHub Actions workflow wired to GitHub Secrets. | ⬜ Planned |
+| **v1.1** | *Anti-Spam State* | Persist a `notified.json` state file in the repository to avoid sending duplicate alerts across daily runs. | ⬜ Planned |
 
-### 💡 Idee Future (Backlog v2.0+)
-- Soglie di prezzo personalizzate per singolo gioco (es. avvisami solo sotto i 15€).
-- Supporto ad altri store (GOG, Humble Bundle, Prime Gaming).
-- Comandi interattivi su Telegram (es. `/check` per forzare un controllo manuale).
-- Supporto a notifiche alternative tramite Discord Webhook.
-
----
-
-## ⚙️ Configurazione (Setup)
-
-1. **Clona il repository** (o creane uno privato da questo template).
-2. **Configura i GitHub Secrets** in `Settings` → `Secrets and variables` → `Actions`:
-   - `TELEGRAM_TOKEN`: Il token del bot ottenuto da `@BotFather`.
-   - `TELEGRAM_CHAT_ID`: Il tuo Chat ID Telegram.
-   - `ITAD_API_KEY`: La tua chiave API di IsThereAnyDeal.
-3. **Attiva GitHub Actions:** Vai nella scheda `Actions` del repository e avvia il workflow manualmente (`workflow_dispatch`) per verificare che tutto funzioni.
+### 💡 Future Ideas (`v2.0+` Backlog)
+- Custom per-game price thresholds (e.g., notify only when a title drops below €15).
+- Additional storefronts & bundles (GOG, Humble Bundle, Prime Gaming).
+- Interactive Telegram commands (e.g., `/check` to trigger an on-demand scan).
+- Optional Discord Webhook notification channel.
 
 ---
 
-## 📂 Struttura del Progetto
+## 🚀 Getting Started
+
+### Run Locally (`v0.1` — Available Now)
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/MatteoNz/EpicLow.git
+   cd EpicLow
+   ```
+
+2. **Create and activate a virtual environment:**
+   ```bash
+   # Windows (PowerShell)
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+
+   # Linux / macOS
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+3. **Install dependencies and run:**
+   ```bash
+   pip install -r requirements.txt
+   python main.py
+   ```
+
+   **Example output:**
+   ```text
+   Controllo giochi gratuiti su Epic Games Store...
+
+   Trovato 1 gioco gratuito attivo:
+
+   1. My Time at Sandrock
+      Gratis fino al   : 18/12/2026 17:00
+      Link             : https://store.epicgames.com/it/p/my-time-at-sandrock
+   ```
+
+### Cloud & Environment Configuration (`v0.2` – `v1.0`)
+
+- **Local environment (`v0.2+`):** Copy `.env.example` to `.env` and populate your credentials:
+  - `TELEGRAM_TOKEN` — Bot token issued by `@BotFather`.
+  - `TELEGRAM_CHAT_ID` — Target Telegram user/chat ID.
+  - `ITAD_API_KEY` — API key from IsThereAnyDeal (`v0.3+`).
+- **GitHub Actions (`v1.0`):** Add the same three keys under `Settings` → `Secrets and variables` → `Actions`, then enable and test the workflow from the **Actions** tab via `workflow_dispatch`.
+
+---
+
+## 📂 Project Structure
 
 ```text
 .
 ├── .github/
 │   └── workflows/
-│       └── check_games.yml   # Configurazione cron di GitHub Actions
-├── main.py                   # Script principale
-├── requirements.txt          # Dipendenze Python
-├── notified.json             # (v1.1) Storico delle offerte già notificate
+│       └── check_games.yml   # (Planned: v1.0) Daily GitHub Actions cron workflow
+├── .env.example              # Template for local environment variables
+├── .gitignore                # Python & environment ignore rules
+├── main.py                   # Main entry point (currently implements Epic Games freebies check)
+├── notified.json             # (Planned: v1.1) State file tracking already-notified deals
+├── requirements.txt          # Python dependencies
 └── README.md
 ```
